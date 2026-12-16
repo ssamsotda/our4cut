@@ -61,9 +61,11 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 .stage{flex:1 1 0;min-width:0;min-height:0;height:100%;display:flex;align-items:center;justify-content:center}
 .paper{position:relative;flex:none;border-radius:10px;box-shadow:0 6px 22px rgba(0,0,0,.18);touch-action:none}
 .paper img.base{width:100%;height:100%;display:block;border-radius:10px;pointer-events:none}
+#final{pointer-events:auto;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
 .stk{position:absolute;transform:translate(-50%,-50%);touch-action:none}
 .stk img{width:100%;display:block;pointer-events:none}
 .stk.sel{outline:4px dashed #ff6b6b;outline-offset:3px;border-radius:8px}
+.rh{position:absolute;right:-30px;top:-30px;width:clamp(40px,6vmin,52px);aspect-ratio:1;border-radius:50%;background:#ff6b6b;color:#fff;font-size:clamp(22px,3.4vmin,30px);display:flex;align-items:center;justify-content:center;border:3px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.3);touch-action:none;cursor:grab;line-height:1}
 .panel{background:#fff;border:4px solid #3a2e2a;border-radius:26px;padding:min(2vmin,16px);display:flex;flex-direction:column;gap:min(1.6vmin,12px);height:100%;min-width:0;width:min(40vw,460px);flex-shrink:0}
 .ptitle{font-size:clamp(18px,3.2vmin,28px);flex-shrink:0}
 .colors{display:flex;gap:min(1.4vmin,10px);flex-shrink:0;overflow-x:auto;padding:4px}
@@ -89,7 +91,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 #s4 .acts{display:flex;flex-direction:column;gap:min(2.6vmin,20px);align-items:stretch;width:min(34vw,380px);flex-shrink:0}
 #s4 .acts .btn{font-size:clamp(22px,4.4vmin,40px);padding:.55em .6em}
 .big-ok{font-size:clamp(28px,6vmin,56px);text-align:center;line-height:1.2}
-.done-msg{font-size:clamp(16px,3vmin,24px);color:#4cbf5e;text-align:center;height:1.3em}
+.done-msg{font-size:clamp(15px,2.8vmin,22px);color:#2f9e44;text-align:center;min-height:1.3em;line-height:1.3}
 /* 세로 화면 */
 @media (orientation:portrait){
   #s2 .main{flex-direction:column}
@@ -114,6 +116,26 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 .clsrow{display:flex;align-items:center;gap:8px;font-size:24px}
 .clsrow select{font-family:inherit;font-size:24px;padding:6px 10px;border:3px solid #ddd;border-radius:12px;background:#fff}
 @media (max-height:520px){#s1 .cam-ic{display:none}#s1 .logo{font-size:40px}#s1 .namebox{margin:8px 0}#s1 .clsin{margin-bottom:0}}
+@media (orientation:portrait){
+  .stickers{max-height:17vh;grid-template-columns:repeat(auto-fill,minmax(min(14vw,76px),1fr))!important}
+  #s3 .panel{max-height:44vh}
+  .colors.gp{grid-template-columns:repeat(5,minmax(0,min(64px,9vh)))}
+}
+@media (orientation:landscape) and (max-height:520px){
+  .steps{display:none}
+  .screen{padding:8px;gap:8px}
+  .colors.grid{display:flex;overflow-x:auto;flex-wrap:nowrap}
+  .colors.grid .bgt{width:72px;flex:0 0 72px}
+  .panel{padding:8px;gap:6px}
+  .ptitle{font-size:15px}
+  .bottom .btn{font-size:17px;padding:.3em .8em}
+}
+/* 저장 안내 크게 보기 */
+#bigBg{position:fixed;inset:0;background:rgba(0,0,0,.85);display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;z-index:60;padding:10px}
+#bigBg .btn{font-size:clamp(17px,3.4vmin,30px);padding:.3em 1.2em;flex-shrink:0}
+#bigBg.on{display:flex}
+#bigImg{max-width:100%;max-height:calc(100vh - 150px);min-height:0;flex:0 1 auto;border-radius:10px;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+#bigBg .msg{color:#fff;font-size:clamp(15px,3.6vmin,30px);text-align:center;line-height:1.35}
 /* 선생님 설정 */
 #setBg{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50}
 #setBg.on{display:flex}
@@ -213,6 +235,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   </div>
 </div>
 
+<div id="bigBg"><div class="msg">👆 사진을 <b>꾹</b> 눌러서<br>「이미지 저장」(사진 앱에 저장)을 골라요</div><img id="bigImg" alt="완성 사진"><button class="btn yellow" id="bigClose">닫기</button></div>
 <canvas id="out" hidden></canvas>
 
 <script>
@@ -443,28 +466,52 @@ function renderStk(){
   S.stickers.forEach((s,i)=>{
     const d=document.createElement('div');d.className='stk'+(i===S.sel?' sel':'');d.dataset.i=i;
     d.style.left=(s.fx*100)+'%';d.style.top=(s.fy*100)+'%';d.style.width=(s.size/W*100)+'%';d.style.transform=`translate(-50%,-50%) rotate(${s.rot||0}deg)`;
-    d.innerHTML=`<img src="${STK[s.k].src}" alt="">`;p.appendChild(d);
+    d.innerHTML=`<img src="${STK[s.k].src}" alt="">`+(i===S.sel?'<div class="rh">↻</div>':'');p.appendChild(d);
   });
   $('tools').style.visibility=S.sel>=0?'visible':'hidden';
 }
-let drag=null;
+let drag=null;const pts=new Map();
+function selEl(){return $('paper').querySelector('.stk.sel');}
+function applyEl(s){const el=selEl();if(!el)return;el.style.left=(s.fx*100)+'%';el.style.top=(s.fy*100)+'%';el.style.width=(s.size/W*100)+'%';el.style.transform=`translate(-50%,-50%) rotate(${s.rot||0}deg)`;}
+function centerOf(s){const r=$('paper').getBoundingClientRect();return {x:r.left+s.fx*r.width,y:r.top+s.fy*r.height};}
+const ang=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
 $('paper').addEventListener('pointerdown',e=>{
+  pts.set(e.pointerId,{x:e.clientX,y:e.clientY});$('paper').setPointerCapture(e.pointerId);e.preventDefault();
+  // 두 손가락: 돌리기 + 크기
+  if(pts.size===2&&drag&&S.sel>=0){
+    const [a,b]=[...pts.values()],s=S.stickers[S.sel];
+    drag={mode:'pinch',a0:ang(a,b),d0:Math.hypot(b.x-a.x,b.y-a.y),r0:s.rot||0,z0:s.size};return;
+  }
+  if(pts.size>2)return;
+  // 돌리기 손잡이
+  if(e.target.closest('.rh')&&S.sel>=0){
+    const s=S.stickers[S.sel],c=centerOf(s);
+    drag={mode:'rot',c,a0:ang(c,{x:e.clientX,y:e.clientY}),r0:s.rot||0};return;
+  }
   const t=e.target.closest('.stk');
-  if(!t){S.sel=-1;renderStk();return;}
-  const i=+t.dataset.i;S.sel=i;
+  if(!t){S.sel=-1;drag=null;renderStk();return;}
+  const i=+t.dataset.i;
   // 누른 스티커를 맨 위로
   const s=S.stickers.splice(i,1)[0];S.stickers.push(s);S.sel=S.stickers.length-1;renderStk();
   const r=$('paper').getBoundingClientRect();
-  drag={id:e.pointerId,sx:e.clientX,sy:e.clientY,ox:s.fx,oy:s.fy,w:r.width,h:r.height};
-  $('paper').setPointerCapture(e.pointerId);e.preventDefault();
+  drag={mode:'move',sx:e.clientX,sy:e.clientY,ox:s.fx,oy:s.fy,w:r.width,h:r.height};
 });
 $('paper').addEventListener('pointermove',e=>{
-  if(!drag||e.pointerId!==drag.id)return;const s=S.stickers[S.sel];
-  s.fx=Math.max(0,Math.min(1,drag.ox+(e.clientX-drag.sx)/drag.w));
-  s.fy=Math.max(0,Math.min(1,drag.oy+(e.clientY-drag.sy)/drag.h));
-  const el=$('paper').querySelector('.stk.sel');if(el){el.style.left=(s.fx*100)+'%';el.style.top=(s.fy*100)+'%';}
+  if(!pts.has(e.pointerId))return;pts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(!drag||S.sel<0)return;const s=S.stickers[S.sel];
+  if(drag.mode==='move'&&pts.size===1){
+    s.fx=Math.max(0,Math.min(1,drag.ox+(e.clientX-drag.sx)/drag.w));
+    s.fy=Math.max(0,Math.min(1,drag.oy+(e.clientY-drag.sy)/drag.h));
+  }else if(drag.mode==='rot'){
+    s.rot=Math.round(drag.r0+ang(drag.c,{x:e.clientX,y:e.clientY})-drag.a0);
+  }else if(drag.mode==='pinch'&&pts.size===2){
+    const [a,b]=[...pts.values()];
+    s.rot=Math.round(drag.r0+ang(a,b)-drag.a0);
+    s.size=Math.max(80,Math.min(900,drag.z0*Math.hypot(b.x-a.x,b.y-a.y)/drag.d0));
+  }
+  applyEl(s);
 });
-['pointerup','pointercancel'].forEach(ev=>$('paper').addEventListener(ev,()=>drag=null));
+['pointerup','pointercancel'].forEach(ev=>$('paper').addEventListener(ev,e=>{pts.delete(e.pointerId);if(pts.size===0||(drag&&drag.mode==='pinch'))drag=pts.size?null:null;}));
 $('tRotL').onclick=()=>{const s=S.stickers[S.sel];if(s){s.rot=((s.rot||0)-15)%360;renderStk();}};
 $('tRotR').onclick=()=>{const s=S.stickers[S.sel];if(s){s.rot=((s.rot||0)+15)%360;renderStk();}};
 $('tBig').onclick=()=>{const s=S.stickers[S.sel];if(s){s.size=Math.min(900,s.size*1.2);renderStk();}};
@@ -474,18 +521,33 @@ $('reshoot').onclick=()=>{S.shots=[null,null,null,null];renderThumbs();show(2);s
 $('finish').onclick=()=>{S.sel=-1;renderStk();drawFinal();$('doneMsg').textContent='';show(4);beep(1050,.2);};
 
 /* ---------- 4. 저장·올리기 ---------- */
-function fileName(){const d=new Date();return `네컷_${S.name}_${d.getMonth()+1}월${d.getDate()}일.jpg`;}
+function fileName(){const d=new Date(),z=n=>String(n).padStart(2,'0');return `our4cut_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.jpg`;}
 function getFile(){return new Promise(r=>$('out').toBlob(b=>r(new File([b],fileName(),{type:'image/jpeg'})),'image/jpeg',.95));}
 async function share(file){
   if(navigator.canShare&&navigator.canShare({files:[file]})){
     try{await navigator.share({files:[file]});return true;}catch(e){return e.name==='AbortError'?false:null;}
   }return null;
 }
-function download(file){const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=file.name;document.body.appendChild(a);a.click();a.remove();}
+function download(file){const a=document.createElement('a');a.href=$('out').toDataURL('image/jpeg',.95);a.download=file.name;document.body.appendChild(a);a.click();a.remove();}
+const inApp=/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\/|DaumApps|; wv\)/i.test(navigator.userAgent);
+function showBig(){$('bigImg').src=$('out').toDataURL('image/jpeg',.95);$('bigBg').classList.add('on');}
+$('bigClose').onclick=()=>$('bigBg').classList.remove('on');
+$('final').onclick=showBig;
+const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 $('save').onclick=async()=>{
-  const f=await getFile();const r=await share(f);
-  if(r===null)download(f);
-  if(r!==false)$('doneMsg').textContent='저장했어요! 이제 ② 올리기를 눌러요';
+  // 카카오톡·네이버 앱 안 브라우저는 내려받기가 안 됨 → 꾹 눌러 저장
+  if(inApp){showBig();return;}
+  const f=await getFile();
+  if(isIOS){
+    // 아이폰·아이패드: 공유 창의 「이미지 저장」 → 사진 앱
+    const r=await share(f);
+    if(r)$('doneMsg').textContent='저장했어요! 이제 ② 올리기를 눌러요';
+    else if(r===null)showBig();
+    else $('doneMsg').textContent='「이미지 저장」을 눌러야 저장돼요';
+  }else{
+    // 갤럭시·안드로이드 태블릿: 바로 내려받기 → 갤러리
+    download(f);$('doneMsg').textContent='저장했어요! 갤러리에서 찾아봐요 (안 보이면 사진을 꾹 눌러요)';
+  }
 };
 $('upload').onclick=async()=>{
   if(S.up){window.open(S.up,'_blank');$('doneMsg').textContent='열린 곳에 사진을 올려요 📤';return;}
