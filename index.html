@@ -93,7 +93,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 .sb.write{background:#fff;border:3px dashed #ff8a7a;color:#ff6b6b;font-size:clamp(15px,2.6vmin,22px);white-space:nowrap}
 @media (orientation:portrait){
 #panel[data-tab="stk"] .bds,#panel[data-tab="bg"] .bds,#panel[data-tab="stk"] .fix,#panel[data-tab="bg"] .fix{display:none!important}
-#panel[data-tab="bd"] .colors,#panel[data-tab="bd"] .stickers{display:none!important}
+#panel[data-tab="bd"] .colors,#panel[data-tab="bd"] .stickers,#panel[data-tab="bd"] .nmrow,#panel[data-tab="stk"] .nmrow{display:none!important}
 }
 .ptitle small{font-size:.6em;color:#a08c7c}
 .fix{display:flex;gap:6px;align-items:center;flex-wrap:wrap;flex-shrink:0;padding:2px 3px}
@@ -124,6 +124,12 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 .reT span{position:absolute;left:6px;top:6px;background:#ff8a7a;color:#fff;border-radius:50%;width:1.6em;height:1.6em;display:flex;align-items:center;justify-content:center;font-size:clamp(16px,3vmin,24px)}
 #writeBg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-start;justify-content:center;z-index:55;padding:6vh 12px 12px}
 #writeBg.on{display:flex}
+#nmBg{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;align-items:flex-start;justify-content:center;z-index:56;padding:6vh 12px 12px}
+#nmBg.on{display:flex}
+#nmN{font-family:inherit;font-size:clamp(28px,6vmin,48px);width:100%;text-align:center;padding:.2em .4em;border:4px solid #3a2e2a;border-radius:20px;background:#fff;outline:none;user-select:text;-webkit-user-select:text;box-sizing:border-box}
+#nmN:focus{border-color:#ff8a7a}
+#nmMsg{color:#ff6b6b;text-align:center;min-height:1em;font-size:clamp(15px,2.4vmin,20px)}
+.nmrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap;flex-shrink:0;padding:2px 3px}
 .wbox{background:#fff;border:4px solid #3a2e2a;border-radius:24px;padding:16px;width:min(94vw,560px);display:flex;flex-direction:column;gap:12px}
 .wbox .t{font-size:clamp(20px,4.4vmin,30px);text-align:center}
 #wText{font-family:'Badasseugi','Jua',sans-serif;font-size:clamp(24px,5vmin,40px);border:3px solid #f1dcc2;border-radius:16px;padding:8px 12px;resize:none;outline:none;text-align:center;user-select:text;-webkit-user-select:text;line-height:1.3}
@@ -261,9 +267,10 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
       <div class="ptabs"><button class="ptab on" data-t="stk">⭐ 스티커</button><button class="ptab" data-t="bg">📷 틀</button><button class="ptab" data-t="bd">🌈 배경</button></div>
       <div class="ptitle">📷 사진 틀</div>
       <div class="colors" id="colors"></div>
+      <div class="nmrow" id="nmRow"><button class="fb" id="nmBtn">✏️ 이름 고치기</button><span class="fixt">이름표를 눌러도 돼요</span></div>
       <div class="ptitle">🌈 배경 바꾸기 <small>(나만 남기기)</small></div>
       <div class="bds" id="bds"></div>
-      <div class="fix" id="fix"><button class="fb" id="fbAdd">🖌 살리기</button><button class="fb" id="fbDel">🧽 지우기</button><span class="fixt" id="fixt">사라진 곳은 문질러서 살려요</span></div>
+      <div class="fix" id="fix"><button class="fb" id="fbAdd">🖌 살리기</button><button class="fb" id="fbDel">🧽 지우기</button><button class="fb" id="fbUndo" disabled>↶ 되돌리기</button><span class="fixt" id="fixt">사라진 곳은 문질러서 살려요</span></div>
       <div class="ptitle">⭐ 스티커를 눌러요</div>
       <div class="stickers" id="stickers"></div>
 
@@ -308,6 +315,13 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   <div class="wcols" id="wCols"></div>
   <div id="wMsg"></div>
   <div class="wbtns"><button class="btn" id="wCancel">취소</button><button class="btn pink" id="wOk">붙이기 ✔</button></div>
+</div></div>
+<div id="nmBg"><div class="wbox">
+  <div class="t">✏️ 이름을 고쳐요</div>
+  <div class="clsin" style="justify-content:center"><input id="nmG" inputmode="numeric" maxlength="1" autocomplete="off"><span>학년</span><input id="nmB" inputmode="numeric" maxlength="2" autocomplete="off"><span>반</span></div>
+  <input id="nmN" maxlength="8" autocomplete="off">
+  <div id="nmMsg"></div>
+  <div class="wbtns"><button class="btn" id="nmNo">취소</button><button class="btn pink" id="nmOk">고치기 ✔</button></div>
 </div></div>
 <div id="reBg"><div class="wbox">
   <div class="t">📷 어떤 사진을 다시 찍을까요?</div>
@@ -355,6 +369,15 @@ $('goShoot').onclick=()=>{
   S.shots=[null,null,null,null];renderThumbs();show(2);startCam();
 };
 $('name').addEventListener('keydown',e=>{if(e.key==='Enter')$('goShoot').click();});
+function openName(){const m=(S.cls||'').match(/(\d+)\D+(\d+)/);$('nmG').value=m?m[1]:'';$('nmB').value=m?m[2]:'';$('nmN').value=S.name||'';$('nmMsg').textContent='';$('nmBg').classList.add('on');setTimeout(()=>$('nmN').focus(),50);}
+$('nmNo').onclick=()=>$('nmBg').classList.remove('on');
+$('nmOk').onclick=()=>{const n=$('nmN').value.trim(),g=$('nmG').value.replace(/\D/g,''),bn=$('nmB').value.replace(/\D/g,'');
+  if(!n){$('nmMsg').textContent='이름을 써 주세요!';$('nmN').focus();return;}
+  if(!g||!bn){$('nmMsg').textContent='학년과 반을 써 주세요!';(g?$('nmB'):$('nmG')).focus();return;}
+  S.cls=g+'학년 '+bn+'반';S.name=n;try{localStorage.setItem('p1_cls',S.cls);}catch(e){}
+  $('name').value=n;$('inG').value=g;$('inB').value=bn;$('nmN').blur();$('nmBg').classList.remove('on');drawBase();beep(880);};
+$('nmN').addEventListener('keydown',e=>{if(e.key==='Enter')$('nmOk').click();});
+$('nmBtn').onclick=openName;
 
 /* ---------- 2. 찍기 ---------- */
 let stream=null,shooting=false;
@@ -669,8 +692,11 @@ function renderStk(){
 S.brush=null;let brushPend=false,brushLast=null;
 function setBrush(m){S.brush=(S.brush===m?null:m);$('fbAdd').classList.toggle('on',S.brush==='add');$('fbDel').classList.toggle('on',S.brush==='del');
   $('paper').classList.toggle('brush',!!S.brush);if(S.brush){S.sel=-1;renderStk();}
-  $('fixt').textContent=S.brush==='add'?'사진에서 사라진 곳을 문질러요':S.brush==='del'?'남은 배경을 문질러 지워요':'사라진 곳은 문질러서 살려요';}
-function fixBtns(){const ok=S.bd>=0;$('fbAdd').disabled=$('fbDel').disabled=!ok;if(!ok&&S.brush)setBrush(S.brush);if(!ok)$('fixt').textContent='배경을 고르면 쓸 수 있어요';else if(!S.brush)$('fixt').textContent='사라진 곳은 문질러서 살려요';}
+  $('fixt').textContent=S.brush==='add'?'사라진 곳을 문질러요':S.brush==='del'?'남은 배경을 문질러요':'사라진 곳은 문질러서 살려요';}
+function fixBtns(){const ok=S.bd>=0;undoBtn();$('fbAdd').disabled=$('fbDel').disabled=!ok;if(!ok&&S.brush)setBrush(S.brush);if(!ok)$('fixt').textContent='배경을 고르면 쓸 수 있어요';else if(!S.brush)$('fixt').textContent='사라진 곳은 문질러서 살려요';}
+$('fbUndo').onclick=()=>{if(!UND.length)return;const sid=UND[UND.length-1].sid;
+  while(UND.length&&UND[UND.length-1].sid===sid){const u=UND.pop();const cu=S.cut[u.i];if(cu&&cu.src===u.src&&cu.c){const x=cu.c.getContext('2d');x.save();x.globalCompositeOperation='copy';x.drawImage(u.c,0,0);x.restore();}}
+  undoBtn();drawBase();beep(520,.08);};
 $('fbAdd').onclick=()=>setBrush('add');$('fbDel').onclick=()=>setBrush('del');
 function brushHit(cx,cy){const r=$('paper').getBoundingClientRect(),px=(cx-r.left)/r.width*W,py=(cy-r.top)/r.height*H;
   const B=W>H?BGL[S.bgL]:BGP[S.bgP];
@@ -679,9 +705,14 @@ function brushHit(cx,cy){const r=$('paper').getBoundingClientRect(),px=(cx-r.lef
     if(!(S.cut[i]&&S.cut[i].src===sh))return null;
     if(!S.cut[i].c){const e=document.createElement('canvas');e.width=sh.width;e.height=sh.height;S.cut[i].c=e;}
     const rr=Wd/Ht;let sw=sh.width,shh=sh.height;if(sw/shh>rr)sw=shh*rr;else shh=sw/rr;
-    const k=sw/Wd;return {i,x:(sh.width-sw)/2+(px-X)*k,y:(sh.height-shh)/2+(py-Y)*k,rad:Math.max(W,H)*0.03*k};}
+    const k=sw/Wd;return {i,x:(sh.width-sw)/2+(px-X)*k,y:(sh.height-shh)/2+(py-Y)*k,rad:Math.max(W,H)*0.018*k};}
   return null;}
-function brushDot(h){const sh=S.shots[h.i],c=S.cut[h.i].c,x=c.getContext('2d');x.save();x.beginPath();x.arc(h.x,h.y,h.rad,0,Math.PI*2);
+let UND=[],strokeId=0,strokeSaved=new Set();
+function undoBtn(){$('fbUndo').disabled=!UND.length||S.bd<0;}
+function brushDot(h){const sh=S.shots[h.i],c=S.cut[h.i].c;
+  if(!strokeSaved.has(h.i)){strokeSaved.add(h.i);const cp=document.createElement('canvas');cp.width=c.width;cp.height=c.height;cp.getContext('2d').drawImage(c,0,0);
+    UND.push({sid:strokeId,i:h.i,src:sh,c:cp});const ids=[...new Set(UND.map(u=>u.sid))];if(ids.length>8)UND=UND.filter(u=>u.sid!==ids[0]);undoBtn();}
+  const x=c.getContext('2d');x.save();x.beginPath();x.arc(h.x,h.y,h.rad,0,Math.PI*2);
   if(S.brush==='add'){x.globalCompositeOperation='source-over';x.clip();x.drawImage(sh,0,0);}else{x.globalCompositeOperation='destination-out';x.fill();}x.restore();}
 function brushAt(cx,cy){const h=brushHit(cx,cy);if(!h){brushLast=null;return;}
   if(brushLast&&brushLast.i===h.i){const d=Math.hypot(h.x-brushLast.x,h.y-brushLast.y),n=Math.ceil(d/(h.rad*.35));
@@ -689,7 +720,7 @@ function brushAt(cx,cy){const h=brushHit(cx,cy);if(!h){brushLast=null;return;}
   else brushDot(h);brushLast=h;
   if(!brushPend){brushPend=true;requestAnimationFrame(()=>{brushPend=false;const o=$('out');paintBase(o.getContext('2d'));$('base').src=o.toDataURL('image/jpeg',.7);});}}
 function ringAt(cx,cy,show){const g=$('bring'),r=$('paper').getBoundingClientRect();if(!show){g.style.display='none';return;}
-  const d=r.width*Math.max(W,H)/W*0.06;g.style.width=g.style.height=d+'px';g.style.left=(cx-r.left)+'px';g.style.top=(cy-r.top)+'px';g.style.display='block';}
+  const d=r.width*Math.max(W,H)/W*0.036;g.style.width=g.style.height=d+'px';g.style.left=(cx-r.left)+'px';g.style.top=(cy-r.top)+'px';g.style.display='block';}
 let drag=null;const pts=new Map();
 function selEl(){return $('paper').querySelector('.stk.sel');}
 function applyEl(s){const el=selEl();if(!el)return;el.style.left=(s.fx*100)+'%';el.style.top=(s.fy*100)+'%';el.style.width=(s.size/W*100)+'%';el.style.transform=`translate(-50%,-50%) rotate(${s.rot||0}deg)`;}
@@ -697,7 +728,7 @@ function centerOf(s){const r=$('paper').getBoundingClientRect();return {x:r.left
 const ang=(a,b)=>Math.atan2(b.y-a.y,b.x-a.x)*180/Math.PI;
 $('paper').addEventListener('pointerdown',e=>{
   pts.set(e.pointerId,{x:e.clientX,y:e.clientY});$('paper').setPointerCapture(e.pointerId);e.preventDefault();
-  if(S.brush&&S.bd>=0){if(pts.size===1){brushLast=null;brushAt(e.clientX,e.clientY);ringAt(e.clientX,e.clientY,true);}return;}
+  if(S.brush&&S.bd>=0){if(pts.size===1){brushLast=null;strokeId++;strokeSaved=new Set();brushAt(e.clientX,e.clientY);ringAt(e.clientX,e.clientY,true);}return;}
   // 두 손가락: 돌리기 + 크기
   if(pts.size===2&&drag&&S.sel>=0){
     const [a,b]=[...pts.values()],s=S.stickers[S.sel];
@@ -712,7 +743,9 @@ $('paper').addEventListener('pointerdown',e=>{
     drag={mode:'rot',c,a0:ang(c,{x:e.clientX,y:e.clientY}),r0:s.rot||0,d0:Math.max(10,Math.hypot(e.clientX-c.x,e.clientY-c.y)),z0:s.size};return;
   }
   const t=e.target.closest('.stk');
-  if(!t){S.sel=-1;drag=null;renderStk();return;}
+  if(!t){const r0=$('paper').getBoundingClientRect(),qx=(e.clientX-r0.left)/r0.width*W,qy=(e.clientY-r0.top)/r0.height*H,B0=W>H?BGL[S.bgL]:BGP[S.bgP],[tx,ty,tw,th]=B0.tag;
+    if(S.sel<0&&qx>=tx&&qx<=tx+tw&&qy>=ty&&qy<=ty+th){pts.clear();openName();return;}
+    S.sel=-1;drag=null;renderStk();return;}
   const i=+t.dataset.i;
   // 누른 스티커를 맨 위로
   const s=S.stickers.splice(i,1)[0];S.stickers.push(s);S.sel=S.stickers.length-1;renderStk();
