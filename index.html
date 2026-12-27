@@ -216,6 +216,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 .setbox{background:#fff;border-radius:24px;padding:24px;width:min(92vw,520px);display:flex;flex-direction:column;gap:12px;font-size:20px}
 .setbox input{font-family:inherit;font-size:20px;padding:8px 12px;border:3px solid #ddd;border-radius:12px;width:100%;user-select:text;-webkit-user-select:text}
 .setbox small{font-size:15px;color:#8a7363;line-height:1.4}
+.copy{position:absolute;left:0;right:0;bottom:max(6px,env(safe-area-inset-bottom));text-align:left;padding-left:14px!important;padding-right:120px!important;line-height:1.35;font-size:clamp(11px,1.6vmin,14px);color:#b5a393;pointer-events:none;padding:0 8px}
 </style>
 </head>
 <body>
@@ -233,6 +234,7 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
   </div>
   <button class="btn pink" id="goShoot">사진 찍으러 가기 ➜</button>
   <button class="gear" id="gear">⚙ 선생님</button>
+  <div class="copy">© 쌤솟다 · 수업에는 자유롭게 써 주세요<br>무단 복제, 재배포, 판매는 안 돼요</div>
 </section>
 
 <!-- 2. 찍기 -->
@@ -599,13 +601,17 @@ function paintImg(x){
   const cx=tx+tw/2;
   const wide=tw>th*2;
   if(wide){ // 세로 사진: 넓은 이름표 → 윗줄 학년·반·날짜, 아랫줄 이름
-    fitText(x,S.cls+'  ·  '+today(),Math.min(40,th*.2),tw-50);x.fillStyle='#7a6658';x.fillText(S.cls+'  ·  '+today(),cx,ty+th*.3);
-    fitText(x,S.name,Math.min(84,th*.38),tw-50);x.fillStyle='#3a2e2a';x.fillText(S.name,cx,ty+th*.66);
+    fitText(x,S.cls+'  ·  '+today(),Math.min(40,th*.2),tw-50);x.fillStyle='#7a6658';x.fillText(S.cls+'  ·  '+today(),cx,ty+th*.26);
+    fitText(x,S.name,Math.min(84,th*.38),tw-50);x.fillStyle='#3a2e2a';x.fillText(S.name,cx,ty+th*.58);
   }else{ // 가로 사진: 좁은 이름표 → 세 줄
-    fitText(x,S.cls,Math.min(42,th*.17),tw-36);x.fillStyle='#7a6658';x.fillText(S.cls,cx,ty+th*.23);
-    fitText(x,S.name,Math.min(80,th*.3),tw-30);x.fillStyle='#3a2e2a';x.fillText(S.name,cx,ty+th*.52);
-    fitText(x,today(),Math.min(34,th*.14),tw-36);x.fillStyle='#9a8576';x.fillText(today(),cx,ty+th*.8);
+    fitText(x,S.cls,Math.min(42,th*.17),tw-36);x.fillStyle='#7a6658';x.fillText(S.cls,cx,ty+th*.2);
+    fitText(x,S.name,Math.min(80,th*.3),tw-30);x.fillStyle='#3a2e2a';x.fillText(S.name,cx,ty+th*.47);
+    fitText(x,today(),Math.min(34,th*.14),tw-36);x.fillStyle='#9a8576';x.fillText(today(),cx,ty+th*.72);
   }
+  // 만든 곳 표시: 이름표 안 맨 아래에 아주 작게
+  {const mt='네 컷 추억 · 쌤솟다',ms=W>H?Math.min(20,th*.1):Math.min(21,th*.1);x.save();x.font=ms+"px 'Jua',sans-serif";
+   while(x.measureText(mt).width>tw-30&&ms>12){x.font=(--ms)+"px 'Jua',sans-serif";}
+   x.fillStyle='rgba(122,102,88,.6)';x.fillText(mt,cx,ty+th*(W>H?.92:.87));x.restore();}
 }
 function paintBase(x){
   paintImg(x);return;
