@@ -335,6 +335,14 @@ button{font-family:inherit;cursor:pointer;border:none;color:inherit}
 <canvas id="out" hidden></canvas>
 
 <script>
+/* 카카오톡·네이버 등 앱 안 브라우저면 기본 브라우저(사파리·크롬)로 자동으로 열기 → 저장이 바로 됨 */
+(function(){try{const ua=navigator.userAgent,go=window.__extHook||(u=>{location.href=u;});
+  if(sessionStorage.getItem('p1_ext'))return;
+  const href=location.href;if(!/^https?:/.test(href))return;
+  if(/KAKAOTALK/i.test(ua)){sessionStorage.setItem('p1_ext','1');go('kakaotalk://web/openExternal?url='+encodeURIComponent(href));return;}
+  if(/Android/i.test(ua)&&/NAVER|Instagram|FBAN|FBAV|Line\/|DaumApps|; wv\)/i.test(ua)){sessionStorage.setItem('p1_ext','1');
+    go('intent://'+href.replace(/^https?:\/\//,'')+'#Intent;scheme=https;package=com.android.chrome;end');}
+}catch(e){}})();
 const $=id=>document.getElementById(id);
 let W=1200,H=1776;
 const isLand=()=>innerWidth>innerHeight;
@@ -601,17 +609,13 @@ function paintImg(x){
   const cx=tx+tw/2;
   const wide=tw>th*2;
   if(wide){ // 세로 사진: 넓은 이름표 → 윗줄 학년·반·날짜, 아랫줄 이름
-    fitText(x,S.cls+'  ·  '+today(),Math.min(40,th*.2),tw-50);x.fillStyle='#7a6658';x.fillText(S.cls+'  ·  '+today(),cx,ty+th*.26);
-    fitText(x,S.name,Math.min(84,th*.38),tw-50);x.fillStyle='#3a2e2a';x.fillText(S.name,cx,ty+th*.58);
+    fitText(x,S.cls+'  ·  '+today(),Math.min(40,th*.2),tw-50);x.fillStyle='#7a6658';x.fillText(S.cls+'  ·  '+today(),cx,ty+th*.3);
+    fitText(x,S.name,Math.min(84,th*.38),tw-50);x.fillStyle='#3a2e2a';x.fillText(S.name,cx,ty+th*.66);
   }else{ // 가로 사진: 좁은 이름표 → 세 줄
-    fitText(x,S.cls,Math.min(42,th*.17),tw-36);x.fillStyle='#7a6658';x.fillText(S.cls,cx,ty+th*.2);
-    fitText(x,S.name,Math.min(80,th*.3),tw-30);x.fillStyle='#3a2e2a';x.fillText(S.name,cx,ty+th*.47);
-    fitText(x,today(),Math.min(34,th*.14),tw-36);x.fillStyle='#9a8576';x.fillText(today(),cx,ty+th*.72);
+    fitText(x,S.cls,Math.min(42,th*.17),tw-36);x.fillStyle='#7a6658';x.fillText(S.cls,cx,ty+th*.23);
+    fitText(x,S.name,Math.min(80,th*.3),tw-30);x.fillStyle='#3a2e2a';x.fillText(S.name,cx,ty+th*.52);
+    fitText(x,today(),Math.min(34,th*.14),tw-36);x.fillStyle='#9a8576';x.fillText(today(),cx,ty+th*.8);
   }
-  // 만든 곳 표시: 이름표 안 맨 아래에 아주 작게
-  {const mt='네 컷 추억 · 쌤솟다',ms=W>H?Math.min(20,th*.1):Math.min(21,th*.1);x.save();x.font=ms+"px 'Jua',sans-serif";
-   while(x.measureText(mt).width>tw-30&&ms>12){x.font=(--ms)+"px 'Jua',sans-serif";}
-   x.fillStyle='rgba(122,102,88,.6)';x.fillText(mt,cx,ty+th*(W>H?.92:.87));x.restore();}
 }
 function paintBase(x){
   paintImg(x);return;
@@ -788,32 +792,44 @@ $('reNo').onclick=()=>$('reBg').classList.remove('on');
 $('finish').onclick=()=>{S.sel=-1;renderStk();drawFinal();$('doneMsg').textContent='';show(4);beep(1050,.2);};
 
 /* ---------- 4. 저장·올리기 ---------- */
-function fileName(){const d=new Date(),z=n=>String(n).padStart(2,'0');return `our4cut_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.jpg`;}
-function getFile(){return new Promise(r=>$('out').toBlob(b=>r(new File([b],fileName(),{type:'image/jpeg'})),'image/jpeg',.95));}
+function fileName(){const d=new Date(),z=n=>String(n).padStart(2,'0');return `our4cut_ssamsotda_${d.getFullYear()}${z(d.getMonth()+1)}${z(d.getDate())}_${z(d.getHours())}${z(d.getMinutes())}${z(d.getSeconds())}.jpg`;}
+/* 파일 정보(EXIF)에 만든 곳 기록 — 사진에는 보이지 않음 */
+function exifJpeg(){const u=$('out').toDataURL('image/jpeg',.95),bin=atob(u.split(',')[1]),src=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)src[i]=bin.charCodeAt(i);
+  try{const tags=[[0x010E,'our4cut (ne keot chueok) by ssamsotda'],[0x013B,'ssamsotda'],[0x8298,'(c) ssamsotda']];
+    const n=tags.length,ifd=8,dataStart=ifd+2+n*12+4;let data=[],ent=[];
+    tags.forEach(([t,v])=>{const b=[...v].map(c=>c.charCodeAt(0)&127).concat([0]);ent.push([t,b.length,dataStart+data.length]);data=data.concat(b);if(data.length%2)data.push(0);});
+    const tiff=[0x4D,0x4D,0,0x2A,0,0,0,8,(n>>8)&255,n&255];const u32=v=>[(v>>>24)&255,(v>>>16)&255,(v>>>8)&255,v&255];
+    ent.forEach(([t,c,o])=>tiff.push((t>>8)&255,t&255,0,2,...u32(c),...u32(o)));tiff.push(0,0,0,0,...data);
+    const body=[0x45,0x78,0x69,0x66,0,0,...tiff],L=body.length+2,app1=[0xFF,0xE1,(L>>8)&255,L&255,...body];
+    let p=2;if(src[2]===0xFF&&src[3]===0xE0)p=4+((src[4]<<8)|src[5]);
+    const out=new Uint8Array(src.length+app1.length);out.set(src.subarray(0,p),0);out.set(app1,p);out.set(src.subarray(p),p+app1.length);return out;}catch(e){return src;}}
+function exifURL(){const b=exifJpeg();let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return 'data:image/jpeg;base64,'+btoa(s);}
+function getFile(){return Promise.resolve(new File([exifJpeg()],fileName(),{type:'image/jpeg'}));}
 async function share(file){
   if(navigator.canShare&&navigator.canShare({files:[file]})){
     try{await navigator.share({files:[file]});return true;}catch(e){return e.name==='AbortError'?false:null;}
   }return null;
 }
-function download(file){const a=document.createElement('a');a.href=$('out').toDataURL('image/jpeg',.95);a.download=file.name;document.body.appendChild(a);a.click();a.remove();}
+function download(file){const a=document.createElement('a');a.href=exifURL();a.download=file.name;document.body.appendChild(a);a.click();a.remove();}
 const inApp=/KAKAOTALK|NAVER|Instagram|FBAN|FBAV|Line\/|DaumApps|; wv\)/i.test(navigator.userAgent);
-function showBig(){$('bigImg').src=$('out').toDataURL('image/jpeg',.95);$('bigBg').classList.add('on');}
+function showBig(){$('bigImg').src=exifURL();$('bigBg').classList.add('on');}
 $('bigClose').onclick=()=>$('bigBg').classList.remove('on');
 $('final').onclick=showBig;
 const isIOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 $('save').onclick=async()=>{
   // 카카오톡·네이버 앱 안 브라우저는 내려받기가 안 됨 → 꾹 눌러 저장
-  if(inApp){showBig();return;}
   const f=await getFile();
+  if(inApp){const r=await share(f);if(r){$('doneMsg').textContent='저장했어요!';}else if(r===null)showBig();else $('doneMsg').textContent='「이미지 저장」을 눌러야 저장돼요';return;}
   if(isIOS){
+    $('doneMsg').textContent='나오는 창에서 「이미지 저장」을 눌러요';
     // 아이폰·아이패드: 공유 창의 「이미지 저장」 → 사진 앱
     const r=await share(f);
-    if(r)$('doneMsg').textContent='저장했어요! 이제 ② 올리기를 눌러요';
+    if(r)$('doneMsg').textContent='저장했어요! 사진 앱에서 찾아봐요';
     else if(r===null)showBig();
     else $('doneMsg').textContent='「이미지 저장」을 눌러야 저장돼요';
   }else{
     // 갤럭시·안드로이드 태블릿: 바로 내려받기 → 갤러리
-    download(f);$('doneMsg').textContent='저장했어요! 갤러리에서 찾아봐요 (안 보이면 사진을 꾹 눌러요)';
+    download(f);$('doneMsg').textContent='저장했어요! 갤러리에서 찾아봐요';
   }
 };
 $('upload').onclick=async()=>{
